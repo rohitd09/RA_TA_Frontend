@@ -668,12 +668,200 @@ html, body {
   font-size: 0.95rem;
   max-height: 600px;
   overflow-y: auto;
-  white-space: pre-wrap;
   word-break: break-word;
   transition: color 0.5s ease;
 }
 
-/* Response text formatting */
+/* ============================================================
+   MARKDOWN BODY — themed rendering for react-markdown output
+   ============================================================ */
+.markdown-body { display: flex; flex-direction: column; gap: 0.65rem; }
+
+/* Headings */
+.md-h1 {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-top: 0.5rem;
+}
+.md-h2 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+  margin-top: 0.4rem;
+}
+.md-h3 {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+  margin-top: 0.35rem;
+}
+.md-h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 0.25rem;
+}
+
+/* Paragraphs */
+.md-p {
+  line-height: 1.8;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: color 0.5s ease;
+}
+
+/* Bold / italic */
+.md-strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+.md-em {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* Lists */
+.md-ul, .md-ol {
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.md-ul { list-style: none; }
+.md-ol { list-style: decimal; }
+
+.md-ul > .md-li::before {
+  content: '▸';
+  color: var(--accent);
+  margin-right: 0.55rem;
+  font-size: 0.75em;
+  position: relative;
+  top: -1px;
+}
+.md-li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  line-height: 1.7;
+  color: var(--text-primary);
+  font-size: 0.93rem;
+}
+/* ol items use normal marker positioning */
+.md-ol > .md-li {
+  display: list-item;
+  padding-left: 0.25rem;
+}
+.md-li > * { display: inline; }
+.md-li > p { display: inline; }
+
+/* Inline code */
+.md-code-inline {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.1em 0.45em;
+}
+
+/* Code block */
+.md-code-block-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.45);
+  margin: 0.25rem 0;
+}
+.md-code-block {
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+  white-space: pre;
+}
+
+/* Blockquote */
+.md-blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 0.6rem 1rem;
+  background: var(--accent-subtle);
+  border-radius: 0 10px 10px 0;
+  color: var(--text-secondary);
+  font-style: italic;
+  font-size: 0.92rem;
+}
+.md-blockquote p { color: var(--text-secondary); }
+
+/* Horizontal rule */
+.md-hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.25rem 0;
+}
+
+/* Links */
+.md-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border-strong);
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+  word-break: break-all;
+}
+.md-link:hover {
+  text-decoration-color: var(--accent);
+  opacity: 0.85;
+}
+
+/* Tables */
+.md-table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.md-th {
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.6rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.md-td {
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+.md-tr:last-child .md-td { border-bottom: none; }
+.md-tr:hover .md-td { background: var(--accent-subtle); }
+
+/* Response text formatting (fallback for non-markdown) */
 .response-body strong, .response-body b {
   color: var(--accent);
   font-weight: 600;

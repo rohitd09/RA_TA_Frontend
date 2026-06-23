@@ -17,7 +17,7 @@ import ResponseDisplay from './components/ResponseDisplay.jsx'
 import SymbolBackground from './components/SymbolBackground.jsx'
 
 /* ─── API base ─── */
-const BASE_URL = 'https://research-assistant-32764074468.asia-south1.run.app'
+const BASE_URL = '/api'
 
 /**
  * extractFinalResponse — parses the backend's Workflow Response payload.
@@ -35,19 +35,25 @@ function extractFinalResponse(workflowResponse) {
     return workflowResponse.trim()
   }
 
-  // Case B — object with messages array (RA / ReAct agent)
+  // Case B — object with messages array (RA / ReAct multi-step agent)
   if (workflowResponse && Array.isArray(workflowResponse.messages)) {
     const messages = workflowResponse.messages
 
     // Walk backwards to find the last AI message with actual text content
     for (let i = messages.length - 1; i >= 0; i--) {
       const msg = messages[i]
-      if (
-        msg.type === 'ai' &&
-        typeof msg.content === 'string' &&
-        msg.content.trim().length > 0
-      ) {
-        return msg.content.trim()
+      if (msg.type === 'ai') {
+        // Non-empty string content — this is the final answer
+        if (typeof msg.content === 'string' && msg.content.trim().length > 0) {
+          return msg.content.trim()
+        }
+        // Some providers return content as an array of parts; skip tool-call-only messages
+        if (Array.isArray(msg.content)) {
+          const textParts = msg.content
+            .filter(p => p.type === 'text' && p.text && p.text.trim().length > 0)
+            .map(p => p.text.trim())
+          if (textParts.length > 0) return textParts.join('\n\n')
+        }
       }
     }
 
@@ -94,7 +100,8 @@ export default function App() {
   }
 
   /* ─── Submit query ─── */
-  const handleSubmit = useCallback(async (queryOverride) => {
+  /* ─── Submit query ─── */
+  const handleSubmit = useCallback(async (queryOverride, isRaOverride) => {
     const q = (queryOverride || query).trim()
     if (!q || loading) return
 
@@ -103,7 +110,9 @@ export default function App() {
     setResponse(null)
     setLastQuery(q)
 
-    const endpoint = isRA
+    const targetIsRA = isRaOverride !== undefined ? isRaOverride : isRA
+
+    const endpoint = targetIsRA
       ? `${BASE_URL}/generate_research_summary/${encodeURIComponent(q)}`
       : `${BASE_URL}/generate-homework/${encodeURIComponent(q)}`
 
@@ -121,7 +130,7 @@ export default function App() {
 
       // Save to history (deduplicate)
       setHistory(prev => {
-        const entry = { q, agent: isRA ? 'RA' : 'TA' }
+        const entry = { q, agent: targetIsRA ? 'RA' : 'TA' }
         const filtered = prev.filter(h => h.q !== q).slice(0, 8)
         return [entry, ...filtered]
       })
@@ -149,10 +158,12 @@ export default function App() {
 
   /* ─── History chip click ─── */
   function handleHistory(item) {
+    const targetRA = item.agent === 'RA'
     setQuery(item.q)
-    // switch agent if needed
-    if ((item.agent === 'RA') !== isRA) setIsRA(item.agent === 'RA')
-    handleSubmit(item.q)
+    if (targetRA !== isRA) {
+      setIsRA(targetRA)
+    }
+    handleSubmit(item.q, targetRA)
   }
 
   const suggestions = isRA ? RA_SUGGESTIONS : TA_SUGGESTIONS
@@ -249,7 +260,7 @@ export default function App() {
               aria-label="Submit query"
             >
               <SendHorizonal size={16} />
-              {loading ? 'Thinking…' : 'Ask'}
+              {loading ? (isRA ? 'Searching…' : 'Thinking…') : 'Ask'}
             </button>
           </div>
         </div>

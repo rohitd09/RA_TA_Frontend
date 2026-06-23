@@ -1,17 +1,21 @@
 import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import {
   GraduationCap,
   Microscope,
   Copy,
   Check,
   Volume2,
-  BookOpen,
-  Search,
-  AlertTriangle
+  AlertTriangle,
 } from 'lucide-react'
 
 /**
- * ResponseDisplay — renders loading skeleton, error state, or formatted response.
+ * ResponseDisplay — renders loading skeleton, error state, or markdown-formatted response.
+ *
+ * Markdown is rendered via react-markdown + remark-gfm so that RA responses
+ * (which use ### headings, **bold**, bullet lists, numbered lists, code blocks,
+ * blockquotes, and inline links) display beautifully.
  */
 export default function ResponseDisplay({ isRA, loading, error, response, query }) {
 
@@ -33,7 +37,15 @@ export default function ResponseDisplay({ isRA, loading, error, response, query 
       setSpeaking(false)
       return
     }
-    const utterance = new SpeechSynthesisUtterance(response)
+    // Strip markdown syntax for cleaner TTS
+    const plainText = response
+      .replace(/#{1,6}\s+/g, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/`{1,3}[^`]*`{1,3}/g, '')
+      .replace(/>\s*/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    const utterance = new SpeechSynthesisUtterance(plainText)
     utterance.rate = 0.95
     utterance.onend = () => setSpeaking(false)
     utterance.onerror = () => setSpeaking(false)
@@ -120,8 +132,13 @@ export default function ResponseDisplay({ isRA, loading, error, response, query 
             </button>
           </div>
         </div>
-        <div className="response-body">
-          {formatResponse(response)}
+        <div className="response-body markdown-body">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={markdownComponents}
+          >
+            {response}
+          </ReactMarkdown>
         </div>
       </div>
     )
@@ -130,25 +147,67 @@ export default function ResponseDisplay({ isRA, loading, error, response, query 
   return null
 }
 
-/* ─── Simple formatter: bold **text**, numbered lists ─── */
-function formatResponse(text) {
-  if (!text) return null
-  // Split into lines and wrap numbered items
-  const lines = text.split('\n')
-  return lines.map((line, i) => {
-    // Bold markdown (**word**)
-    const parts = line.split(/(\*\*[^*]+\*\*)/g)
-    const formatted = parts.map((part, j) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={j}>{part.slice(2, -2)}</strong>
-      }
-      return part
-    })
+/* ─── Custom markdown component overrides (themed to design system) ─── */
+const markdownComponents = {
+  // Headings
+  h1: ({ children }) => <h1 className="md-h1">{children}</h1>,
+  h2: ({ children }) => <h2 className="md-h2">{children}</h2>,
+  h3: ({ children }) => <h3 className="md-h3">{children}</h3>,
+  h4: ({ children }) => <h4 className="md-h4">{children}</h4>,
+
+  // Paragraphs
+  p: ({ children }) => <p className="md-p">{children}</p>,
+
+  // Bold / italic
+  strong: ({ children }) => <strong className="md-strong">{children}</strong>,
+  em: ({ children }) => <em className="md-em">{children}</em>,
+
+  // Lists
+  ul: ({ children }) => <ul className="md-ul">{children}</ul>,
+  ol: ({ children }) => <ol className="md-ol">{children}</ol>,
+  li: ({ children }) => <li className="md-li">{children}</li>,
+
+  // Code — inline and block
+  code: ({ inline, className, children }) => {
+    if (inline) {
+      return <code className="md-code-inline">{children}</code>
+    }
     return (
-      <span key={i}>
-        {formatted}
-        {i < lines.length - 1 && <br />}
-      </span>
+      <div className="md-code-block-wrap">
+        <pre className="md-code-block">
+          <code>{children}</code>
+        </pre>
+      </div>
     )
-  })
+  },
+
+  // Blockquote
+  blockquote: ({ children }) => <blockquote className="md-blockquote">{children}</blockquote>,
+
+  // Horizontal rule
+  hr: () => <hr className="md-hr" />,
+
+  // Links — open in new tab safely
+  a: ({ href, children }) => (
+    <a
+      className="md-link"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {children}
+    </a>
+  ),
+
+  // Tables (GFM)
+  table: ({ children }) => (
+    <div className="md-table-wrap">
+      <table className="md-table">{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => <thead>{children}</thead>,
+  tbody: ({ children }) => <tbody>{children}</tbody>,
+  tr: ({ children }) => <tr className="md-tr">{children}</tr>,
+  th: ({ children }) => <th className="md-th">{children}</th>,
+  td: ({ children }) => <td className="md-td">{children}</td>,
 }

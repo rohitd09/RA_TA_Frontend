@@ -1,0 +1,5 @@
+[[redirects]]
+  from = "/api/*"
+  to = "https://research-assistant-32764074468.asia-south1.run.app/:splat"
+  status = 200
+  force = true
